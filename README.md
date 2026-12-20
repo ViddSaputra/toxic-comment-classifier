@@ -62,7 +62,9 @@ toxic-comment-classifier/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                # GitHub Actions (ruff + pytest)
-│       └── deploy-hf.yml         # Auto-sync ke Hugging Face Spaces
+│       └── deploy-hf.yml         # Sinkronisasi manual ke Hugging Face Spaces (workflow_dispatch)
+├── scripts/
+│   └── deploy_hf.py              # Deploy manual ke Hugging Face Spaces dari lokal
 ├── src/
 │   ├── __init__.py
 │   ├── preprocessing.py          # Pipeline cleaning & normalisasi slang bersama
@@ -138,12 +140,42 @@ ruff check src tests app.py
 pytest -v
 ```
 
-### 5. Auto-Deploy ke Hugging Face Spaces
-Workflow `.github/workflows/deploy-hf.yml` akan otomatis melakukan sinkronisasi aplikasi (`app.py`, `src/preprocessing.py`, `model/`, `data/new_kamusalay.csv`, `requirements.txt`, dan `README.md` ber-frontmatter Streamlit) ke Space `Viddwny/toxic-comment-classifier` setiap kali ada push ke branch `main`.
+### 5. Deploy ke Hugging Face Spaces
 
-Untuk mengaktifkannya:
+#### Manual dari Lokal (disarankan)
+
+Script `scripts/deploy_hf.py` melakukan staging file aplikasi (`app.py`, `requirements.txt`, `src/`, `model/`, `data/new_kamusalay.csv`, dan `README.md` ber-frontmatter Streamlit) lalu mengunggahnya ke Space.
+
 1. Buat **Access Token** bertipe **Write** di [Hugging Face Settings → Access Tokens](https://huggingface.co/settings/tokens).
-2. Di repository GitHub, buka **Settings → Secrets and variables → Actions → New repository secret**, lalu tambahkan secret bernama `HF_TOKEN`.
+2. Install dependency deploy (sekali saja):
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+3. Set token sebagai environment variable:
+   ```powershell
+   # Windows PowerShell
+   $env:HF_TOKEN = "hf_xxxxxxxxxxxxxxxxxxxx"
+   ```
+   ```bash
+   # Linux / macOS
+   export HF_TOKEN="hf_xxxxxxxxxxxxxxxxxxxx"
+   ```
+   Alternatif: buat file `.env` di root project berisi `HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxx` (sudah di-ignore oleh git).
+4. Cek dulu hasil staging tanpa upload:
+   ```bash
+   python scripts/deploy_hf.py --dry-run
+   ```
+5. Deploy:
+   ```bash
+   python scripts/deploy_hf.py --space Viddwny/toxic-comment-classifier
+   ```
+   - `--space` bisa dihilangkan jika `HF_SPACE_ID` sudah di-set (default: `Viddwny/toxic-comment-classifier`).
+   - File yang dihapus di lokal ikut dihapus di Space (`delete_patterns`), jadi isi Space selalu sama dengan hasil staging.
+   - Space akan rebuild otomatis (± 1 menit): https://huggingface.co/spaces/Viddwny/toxic-comment-classifier
+
+#### Otomatis via GitHub Actions (nonaktif)
+
+Auto-deploy saat push ke `main` sudah dinonaktifkan; workflow `.github/workflows/deploy-hf.yml` sekarang hanya bisa dijalankan manual dari tab **Actions** (`workflow_dispatch`). Jika suatu saat mau dipakai lagi, tambahkan secret **`HF_TOKEN`** di **Settings → Secrets and variables → Actions → Secrets** dan opsional variable **`HF_SPACE_ID`** di tab **Variables**.
 
 ---
 
@@ -161,3 +193,5 @@ Kode pada repository ini dirilis di bawah **MIT License** (lihat file [`LICENSE`
 
 **Sitasi Dataset:**  
 Ibrohim, M. O., & Budi, I. (2019). Multi-label Hate Speech and Abusive Language Detection in Indonesian Twitter. *Proceedings of the Third Workshop on Abusive Language Online*.
+
+<!-- claude --resume 4c9ced3e-4547-48f3-a79c-ec2ba772c5e2 -->

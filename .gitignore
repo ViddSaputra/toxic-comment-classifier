@@ -27,3 +27,6 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Hugging Face deploy staging directory
+hf_space/
