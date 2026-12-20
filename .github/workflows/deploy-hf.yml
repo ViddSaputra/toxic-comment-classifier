@@ -1,0 +1,92 @@
+name: Deploy to Hugging Face Spaces
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sync-to-hf:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check HF_TOKEN secret
+        id: check_token
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "HF_TOKEN secret is not configured; skipping Hugging Face Spaces deploy."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.check_token.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install huggingface_hub
+        if: steps.check_token.outputs.enabled == 'true'
+        run: python -m pip install --upgrade pip huggingface_hub
+
+      - name: Stage Space files and upload to Hugging Face
+        if: steps.check_token.outputs.enabled == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import os
+          import shutil
+          from pathlib import Path
+          from huggingface_hub import HfApi
+
+          stage = Path("hf_space")
+          if stage.exists():
+              shutil.rmtree(stage)
+          stage.mkdir()
+
+          for rel in [
+              "app.py",
+              "requirements.txt",
+              "src/__init__.py",
+              "src/preprocessing.py",
+              "model/pipeline_final.joblib",
+              "model/metrics.json",
+              "data/new_kamusalay.csv",
+          ]:
+              dst = stage / rel
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(rel, dst)
+
+          frontmatter = """---
+          title: Indonesian Toxic Comment Classifier
+          emoji: 🛡️
+          colorFrom: red
+          colorTo: indigo
+          sdk: streamlit
+          app_file: app.py
+          pinned: false
+          ---
+
+          """
+          # Dedent the YAML block cleanly
+          frontmatter = "\n".join(line.lstrip() for line in frontmatter.splitlines()) + "\n"
+          readme_body = Path("README.md").read_text(encoding="utf-8")
+          (stage / "README.md").write_text(frontmatter + readme_body, encoding="utf-8")
+
+          sha = os.environ.get("GITHUB_SHA", "")[:7]
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(
+              folder_path=str(stage),
+              repo_id="Viddwny/toxic-comment-classifier",
+              repo_type="space",
+              commit_message=f"Sync from GitHub ({sha})" if sha else "Sync from GitHub",
+              delete_patterns=["*.py", "src/**", "model/**", "data/**"],
+          )
+          EOF

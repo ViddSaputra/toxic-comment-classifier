@@ -1,0 +1,35 @@
+{
+  "target_definition": "toxic = (HS == 1) | (Abusive == 1)",
+  "dataset_rows_after_cleaning": 13031,
+  "label_distribution": {
+    "non_toxic": 5773,
+    "toxic": 7258
+  },
+  "selected_model": "linear_svc_word_char",
+  "cv_results": {
+    "logreg_word": {
+      "cv_f1_mean": 0.876,
+      "cv_f1_std": 0.006
+    },
+    "logreg_word_char": {
+      "cv_f1_mean": 0.8847,
+      "cv_f1_std": 0.0074
+    },
+    "linear_svc_word_char": {
+      "cv_f1_mean": 0.8919,
+      "cv_f1_std": 0.0046
+    },
+    "multinomial_nb_word": {
+      "cv_f1_mean": 0.8691,
+      "cv_f1_std": 0.0079
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.8742,
+    "precision_toxic": 0.8952,
+    "recall_toxic": 0.8767,
+    "f1_toxic": 0.8859,
+    "f1_non_toxic": 0.8598,
+    "roc_auc": 0.9465
+  }
+}
