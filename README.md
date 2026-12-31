@@ -2,7 +2,7 @@
 
 Aplikasi web berbasis **Streamlit** dan **scikit-learn** untuk mendeteksi komentar berbahasa Indonesia yang mengandung unsur **toxic** (*hate speech* & *abusive language*), lengkap dengan normalisasi slang bahasa Indonesia (`new_kamusalay.csv`).
 
-**🔗 Live Demo:** https://huggingface.co/spaces/Viddwny/toxic-comment-classifier
+**🔗 Live Demo:** https://toxic-comment-classifier-v2.streamlit.app/
 
 ---
 
